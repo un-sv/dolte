@@ -1,7 +1,7 @@
 <script module lang="ts">
-	import type { Component, Snippet } from 'svelte';
+	import { type Component, type Snippet, onMount } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
-	import { downkit_page } from '$lib/context.svelte.js';
+	import { downkit_page } from 'downkit/context';
 	import { App, Icon, isSnippet, Button, type ButtonProps } from 'uisv';
 	import { page } from '$app/state';
 	import { cn } from 'tailwind-variants';
@@ -9,6 +9,26 @@
 	import defu from 'defu';
 	import 'virtual:uno.css';
 	import './layout.css';
+	import { ScrollState } from 'runed';
+
+	type Hero = {
+		name?: string;
+		text?: string;
+		action?: {
+			text?: string;
+			href?: string;
+		};
+		image?: {
+			src?: string;
+			alt?: string;
+		};
+	};
+
+	type Feature = {
+		icon?: string;
+		title?: string;
+		details?: string;
+	};
 
 	export type NavigationItem = {
 		label: string;
@@ -49,7 +69,20 @@
 </script>
 
 <script lang="ts">
-	let { sidebar, navbar, children, toc, ui = {} }: LayoutProps = $props();
+	let { sidebar, navbar, children, toc = true, ui = {} }: LayoutProps = $props();
+
+	let top_most_heading = $state(0);
+	const scroll_state = new ScrollState({ element: () => document });
+
+	$effect(() => {
+		const headings = document.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6');
+		let most_top_y = 0;
+
+		for (const [index, el] of headings.entries()) {
+		}
+
+		// console.log(scroll_state.y,scroll_state.);
+	});
 </script>
 
 <svelte:head>
@@ -57,10 +90,14 @@
 </svelte:head>
 
 <App>
+	<a href="#main" class="absolute -top-1/2 left-2 focus:top-2 outline-primary bg-surface-base p-2">
+		Skip to main content
+	</a>
+
 	{#if navbar}
 		<nav
 			class={cn(
-				'bg-surface-base dark:bg-surface-muted shadow-md px-10 flex gap-4 items-center',
+				'bg-surface-base dark:bg-surface-muted shadow px-10 flex gap-4 items-center',
 				ui.navbar
 			)}
 		>
@@ -141,17 +178,68 @@
 		</nav>
 	{/if}
 
-	<article class="">
+	<article class="container mx-auto flex pt-16">
 		{#if sidebar}
-			<aside></aside>
+			<aside class="grow max-w-2xs"></aside>
 		{/if}
 
-		<main>
+		<main id="main" class="px-8 grow">
+			{#if downkit_page.current.frontmatter?.layout === 'home'}
+				{@const hero = (downkit_page.current.frontmatter?.hero || {}) as Hero}
+				{@const features = (downkit_page.current.frontmatter?.features || []) as Feature[]}
+				{@const breadcrumbs = (downkit_page.current.frontmatter?.breadcrumbs || []) as string[]}
+
+				{breadcrumbs}
+				<div>
+					<div>
+						<p></p>
+						<a href={hero?.action?.href}>
+							{hero?.action?.text}
+						</a>
+					</div>
+					<div>
+						<img src="" alt="" />
+					</div>
+				</div>
+
+				<div>
+					{#each features as feature, idx (idx)}
+						<div>
+							{JSON.stringify(feature)}
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<header class="pb-8">
+					<h1>{downkit_page.current.title}</h1>
+				</header>
+			{/if}
+
 			{@render children?.()}
 		</main>
 
-		{#if toc}
-			<aside></aside>
+		{#if toc && downkit_page.current.headings}
+			{@const headings = downkit_page.current.headings}
+
+			<aside class="grow max-w-2xs">
+				<h3 class="mt-0">On this page</h3>
+
+				<ul>
+					{#each downkit_page.current.headings as heading, idx (idx)}
+						<li>
+							<a
+								href="#{heading.id}"
+								class={[
+									'block text-label-highlighted underline',
+									top_most_heading === idx ? '' : 'underline-transparent'
+								]}
+							>
+								{heading.text}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</aside>
 		{/if}
 	</article>
 

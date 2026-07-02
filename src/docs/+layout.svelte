@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Layout, { type LayoutProps } from '$lib/theme/svelte/layout.svelte';
-	import { downkit_page } from 'downkit/context';
 
 	const navbar: LayoutProps['navbar'] = {
 		logo,
@@ -21,8 +20,6 @@
 	};
 
 	let { children } = $props();
-
-	$inspect(downkit_page.current);
 </script>
 
 <Layout
@@ -30,9 +27,8 @@
 	sidebar={{
 		'/guide': [{ label: '' }]
 	}}
->
-	{@render children()}
-</Layout>
+	{children}
+/>
 
 {#snippet logo()}
 	<a href="/">DownKit</a>
